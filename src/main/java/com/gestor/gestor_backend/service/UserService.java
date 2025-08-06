@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -13,22 +14,32 @@ import org.springframework.stereotype.Service;
 public class UserService implements UserDetailsService {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
+    // Guarda un usuario nuevo cifrando su contraseña
     public User guardarUsuario(User user) {
+        user.setContraseña(passwordEncoder.encode(user.getContraseña()));
         return userRepository.save(user);
     }
 
+    // Busca usuario por correo
     public User buscarPorCorreo(String correo) {
         return userRepository.findByCorreo(correo).orElse(null);
     }
 
+    // Valida si la contraseña escrita coincide con la almacenada cifrada
+    public boolean validarPassword(String rawPassword, String encodedPassword) {
+        return passwordEncoder.matches(rawPassword, encodedPassword);
+    }
+
+    // Para autenticación con Spring Security
     @Override
     public UserDetails loadUserByUsername(String correo) throws UsernameNotFoundException {
         User usuario = buscarPorCorreo(correo);
         if (usuario == null) {
             throw new UsernameNotFoundException("Usuario no encontrado");
         }
-        // Aquí puedes devolver un objeto UserDetails propio o usar el de Spring
+
         return org.springframework.security.core.userdetails.User
                 .withUsername(usuario.getCorreo())
                 .password(usuario.getContraseña())
